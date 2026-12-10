@@ -1,0 +1,14 @@
+# On-call coverage gaps
+
+Find uncovered minutes and the exact handoff times in a quiet-hours window. The input is a JSON file with a window and any number of confirmed backup intervals. No names or employee records are needed. Python 3.8+ runs the tool offline using its standard library.
+
+```sh
+python coverage.py example.json
+python -m unittest -v test_coverage
+```
+
+The example quiet period starts at 20:00 and ends at 08:00 the following day. Two backups cover 22:00–03:00 and 02:00–06:00. Their one-hour overlap counts once. The remaining gaps are **20:00–22:00 and 06:00–08:00**, or 240 of the window's 720 minutes.
+
+Every interval is a pair of ISO timestamps with explicit UTC offsets. Use the offset in effect at each endpoint, especially on daylight-saving transition nights. The program sorts, clips and merges the proposed intervals and returns half-open uncovered intervals in UTC. An empty backups array means the entire window is uncovered. An inverted or zero-length input interval raises an error. Presence on a calendar alone cannot establish that a backup accepted the handoff.
+
+For a single backup and a copyable handoff message, use the [after-hours coverage gap calculator](https://burnoutpatternguide.com/resources/practical-guides/after-hours-on-call-backup-coverage-gap-calculator.html). MIT licensed.
