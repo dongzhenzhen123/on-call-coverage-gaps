@@ -3,9 +3,33 @@ from pathlib import Path
 import unittest
 
 from coverage import evaluate
+from capacity import capacity
 
 
 class CoverageTests(unittest.TestCase):
+    def test_sprint_capacity_and_fragmentation(self):
+        schedule = json.loads(Path(__file__).with_name("sprint.json").read_text())
+        result = capacity(schedule)
+        self.assertEqual(result["available_minutes"], 240)
+        self.assertEqual(result["reserved_minutes"], 240)
+        self.assertEqual(result["whole_focus_blocks"], 1)
+        self.assertEqual(len(result["available_utc"]), 3)
+        schedule["shifts"] *= 2
+        with self.assertRaises(ValueError):
+            capacity(schedule)
+
+    def test_capacity_across_clock_change_and_shift_boundary(self):
+        data = {"shifts": [["2026-11-01T01:00-04:00", "2026-11-01T01:00-05:00"],
+                           ["2026-11-01T01:00-05:00", "2026-11-01T02:00-05:00"]],
+                "reserved": [], "focus_minutes": 90}
+        self.assertEqual(capacity(data)["available_minutes"], 120)
+        self.assertEqual(capacity(data)["whole_focus_blocks"], 0)
+        data["reserved"] = [["2026-11-01T04:00Z", "2026-11-01T08:00Z"]]
+        self.assertEqual(capacity(data)["available_minutes"], 0)
+        data["focus_minutes"] = True
+        with self.assertRaises(ValueError):
+            capacity(data)
+
     def test_overlapping_backups_across_midnight(self):
         data = json.loads(Path(__file__).with_name("example.json").read_text())
         result = evaluate(data)

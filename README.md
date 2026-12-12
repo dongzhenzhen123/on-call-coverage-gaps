@@ -12,3 +12,9 @@ The example quiet period starts at 20:00 and ends at 08:00 the following day. Tw
 Every interval is a pair of ISO timestamps with explicit UTC offsets. Use the offset in effect at each endpoint, especially on daylight-saving transition nights. The program sorts, clips and merges the proposed intervals and returns half-open uncovered intervals in UTC. An empty backups array means the entire window is uncovered. An inverted or zero-length input interval raises an error. Presence on a calendar alone cannot establish that a backup accepted the handoff.
 
 For a single backup and a copyable handoff message, use the [after-hours coverage gap calculator](https://burnoutpatternguide.com/resources/practical-guides/after-hours-on-call-backup-coverage-gap-calculator.html). MIT licensed.
+
+## Sprint planning after on-call
+
+Run `python capacity.py sprint.json` for one person's schedule. Put paid work intervals in `shifts` and incident follow-up, handoffs, meetings and agreed recovery intervals in `reserved`. Include only time genuinely unavailable for planned work. The program counts overlapping reservations once and clips them to each shift.
+
+In the example, four of eight hours remain. The free intervals last 60, 60 and 120 minutes, so just one 90-minute focus block fits. Adjacent shifts have separate focus budgets. The timestamps carry explicit offsets so daylight-saving changes use elapsed time. The [sprint capacity worksheet](https://burnoutpatternguide.com/resources/practical-guides/software-engineer-on-call-recovery-time-sprint-capacity-worksheet.html) also works from totals when the calendar intervals are unknown.

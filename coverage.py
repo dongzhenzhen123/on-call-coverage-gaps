@@ -22,14 +22,12 @@ def interval(row):
     return start, end
 
 
-def evaluate(data):
-    """Return uncovered half-open intervals within the requested window."""
-    if not isinstance(data, dict) or not isinstance(data.get("backups"), list):
-        raise ValueError("Expected a window and a backups array")
-    start, end = interval(data.get("window"))
+def free_intervals(window, reservations):
+    """Subtract sorted UTC reservations from a half-open time window."""
+    start, end = window
     cursor = start
     gaps = []
-    for a, b in sorted(interval(row) for row in data["backups"]):
+    for a, b in reservations:
         if b <= cursor or a >= end:
             continue
         if a > cursor:
@@ -37,6 +35,15 @@ def evaluate(data):
         cursor = min(end, b)
     if cursor < end:
         gaps.append((cursor, end))
+    return gaps
+
+
+def evaluate(data):
+    """Return uncovered half-open intervals within the requested window."""
+    if not isinstance(data, dict) or not isinstance(data.get("backups"), list):
+        raise ValueError("Expected a window and a backups array")
+    start, end = interval(data.get("window"))
+    gaps = free_intervals((start, end), sorted(interval(row) for row in data["backups"]))
     missing = sum((b - a).total_seconds() for a, b in gaps)
     return {"window_minutes": (end - start).total_seconds() / 60,
             "uncovered_minutes": missing / 60,
