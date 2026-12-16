@@ -2,11 +2,28 @@ import json
 from pathlib import Path
 import unittest
 
-from coverage import evaluate
+from coverage import evaluate, handoff
 from capacity import capacity
 
 
 class CoverageTests(unittest.TestCase):
+    def test_handoff_with_offsets_and_split_coverage(self):
+        data = {"window": ["2026-12-16T22:00+08:00", "2026-12-17T00:00+08:00"],
+                "backups": [["2026-12-16T09:10-05:00", "2026-12-16T09:35-05:00"],
+                            ["2026-12-16T09:30-05:00", "2026-12-16T09:50-05:00"],
+                            ["2026-12-16T15:50Z", "2026-12-16T17:00Z"]]}
+        result = handoff(data, 30)
+        self.assertEqual(result["shared_minutes"], 50)
+        self.assertEqual(result["eligible_windows_utc"], [
+            {"start": "2026-12-16T14:10:00+00:00", "end": "2026-12-16T14:50:00+00:00",
+             "latest_start": "2026-12-16T14:20:00+00:00"}])
+        self.assertEqual(handoff(data, 41)["eligible_windows_utc"], [])
+        self.assertEqual(len(handoff(data, 40)["eligible_windows_utc"]), 1)
+        self.assertEqual(handoff(dict(data, backups=[]), 1)["shared_minutes"], 0)
+        for invalid in (0, -1, 1441, True):
+            with self.assertRaises(ValueError):
+                handoff(data, invalid)
+
     def test_sprint_capacity_and_fragmentation(self):
         schedule = json.loads(Path(__file__).with_name("sprint.json").read_text())
         result = capacity(schedule)
